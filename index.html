@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image Download Centre</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <main class="container">
+    <h1>Image Download Centre</h1>
+
+    <p class="description">
+      உங்கள் படத்தை இங்கே பார்க்கலாம்.
+      விருப்பப்பட்டால் உங்கள் இருப்பிடத்தையும் பகிரலாம்.
+    </p>
+
+    <section class="location-box">
+      <h3>Location Permission</h3>
+      <p>
+        உங்கள் அனுமதியுடன் மட்டுமே GPS விவரங்கள் சேமிக்கப்படும்.
+        Location sharing is optional.
+      </p>
+
+      <button id="locationBtn" class="secondary-btn">
+        Allow Location
+      </button>
+
+      <p id="locationStatus" aria-live="polite">
+        Location not shared.
+      </p>
+    </section>
+
+    <section class="image-box">
+      <img
+        src="image.jpg"
+        alt="Image available for download"
+        id="previewImage"
+      >
+
+      <h2>உங்கள் படம் இதுதானா?</h2>
+
+      <button id="downloadBtn" class="download-btn">
+        Download Image
+      </button>
+
+      <p id="downloadStatus" aria-live="polite"></p>
+    </section>
+
+    <footer>
+      Location information is collected only with your permission.
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
