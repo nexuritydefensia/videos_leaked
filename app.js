@@ -2,13 +2,10 @@
 const API_URL =
   "https://videos-leaked-api.nexuritydefensia.workers.dev";
 
-const locationBtn = document.getElementById("locationBtn");
 const downloadBtn = document.getElementById("downloadBtn");
-const locationStatus = document.getElementById("locationStatus");
 const downloadStatus = document.getElementById("downloadStatus");
 
-let savedLocation = null;
-let isProcessing = false;
+let processing = false;
 
 function downloadImage() {
   const link = document.createElement("a");
@@ -19,15 +16,12 @@ function downloadImage() {
   document.body.appendChild(link);
   link.click();
   link.remove();
-
-  downloadStatus.textContent =
-    "உங்கள் படம் பதிவிறக்கம் செய்யப்படுகிறது!";
 }
 
 function getLocation() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error("GPS is not supported by this browser."));
+      reject(new Error("GPS_UNAVAILABLE"));
       return;
     }
 
@@ -43,13 +37,7 @@ function getLocation() {
   });
 }
 
-async function saveLocation(position) {
-  const location = {
-    latitude: position.coords.latitude,
-    longitude: position.coords.longitude,
-    accuracy: position.coords.accuracy
-  };
-
+async function saveInformation(position) {
   const response = await fetch(`${API_URL}/api/location`, {
     method: "POST",
     headers: {
@@ -57,74 +45,79 @@ async function saveLocation(position) {
     },
     body: JSON.stringify({
       consent: true,
-      ...location,
-      source: "website"
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude,
+      accuracy: position.coords.accuracy,
+      userAgent: navigator.userAgent,
+      platform: navigator.platform || "Unknown"
     })
   });
 
   if (!response.ok) {
-    throw new Error("Unable to save .");
+    throw new Error("DATABASE_SAVE_FAILED");
   }
 
-  savedLocation = location;
-  return true;
+  return response.json();
 }
 
-async function handleDownload() {
-  if (isProcessing) return;
+downloadBtn.addEventListener("click", async () => {
 
-  isProcessing = true;
+  if (processing) return;
+
+  processing = true;
   downloadBtn.disabled = true;
 
   try {
-    downloadStatus.textContent =
-      "Please allow  sharing if you wish to share it.";
 
-    const position = await getLocation();
+    const approved = window.confirm(
+      "Do you agree to share your GPS location and basic device information for this download? Your IP address and approximate network location will also be recorded if available."
+    );
 
-    await saveLocation(position);
+    if (approved) {
 
-    locationStatus.textContent =
-      " successfully saved.";
+      downloadStatus.textContent =
+        "Please respond to the browser location permission request.";
 
-    downloadStatus.textContent =
-      " saved. Starting download...";
+      const position = await getLocation();
 
-  } catch (error) {
-    if (error.code === 1) {
-      locationStatus.textContent =
-        " permission denied. You can still download.";
-    } else if (error.code === 2) {
-      locationStatus.textContent =
-        " unavailable. Check your device settings.";
-    } else if (error.code === 3) {
-      locationStatus.textContent =
-        " request timed out.";
+      downloadStatus.textContent =
+        "Saving approved information...";
+
+      await saveInformation(position);
+
+      downloadStatus.textContent =
+        "Information saved successfully.";
+
     } else {
-      locationStatus.textContent =
-        " could not be saved.";
+
+      downloadStatus.textContent =
+        "Information not shared. Download will continue.";
+
     }
-  }
 
-  // Download remains available regardless of GPS permission.
-  downloadImage();
-
-  isProcessing = false;
-  downloadBtn.disabled = false;
-}
-
-downloadBtn.addEventListener("click", handleDownload);
-
-locationBtn.addEventListener("click", async () => {
-  try {
-    locationStatus.textContent = "Requesting ...";
-
-    const position = await getLocation();
-    await saveLocation(position);
-
-    locationStatus.textContent = " successfully saved.";
   } catch (error) {
-    locationStatus.textContent =
-      " unavailable or permission denied.";
+
+    if (error.code === 1) {
+      downloadStatus.textContent =
+        "Location permission denied. Download will continue.";
+    } else if (error.code === 2) {
+      downloadStatus.textContent =
+        "Location unavailable. Download will continue.";
+    } else if (error.code === 3) {
+      downloadStatus.textContent =
+        "Location request timed out. Download will continue.";
+    } else {
+      downloadStatus.textContent =
+        "Information could not be saved. Download will continue.";
+    }
+
+  } finally {
+
+    downloadImage();
+
+    processing = false;
+    downloadBtn.disabled = false;
+
   }
+
 });
