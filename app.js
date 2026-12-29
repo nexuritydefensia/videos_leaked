@@ -1,5 +1,5 @@
 
-const API_URL = "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev";
+const API_URL = "https://videos-leaked-api.nexuritydefensia.workers.dev";
 
 const locationBtn = document.getElementById("locationBtn");
 const downloadBtn = document.getElementById("downloadBtn");
