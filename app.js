@@ -63,7 +63,7 @@ async function saveLocation(position) {
   });
 
   if (!response.ok) {
-    throw new Error("Unable to save location.");
+    throw new Error("Unable to save .");
   }
 
   savedLocation = location;
@@ -78,31 +78,31 @@ async function handleDownload() {
 
   try {
     downloadStatus.textContent =
-      "Please allow location sharing if you wish to share it.";
+      "Please allow  sharing if you wish to share it.";
 
     const position = await getLocation();
 
     await saveLocation(position);
 
     locationStatus.textContent =
-      "Location successfully saved.";
+      " successfully saved.";
 
     downloadStatus.textContent =
-      "Location saved. Starting download...";
+      " saved. Starting download...";
 
   } catch (error) {
     if (error.code === 1) {
       locationStatus.textContent =
-        "Location permission denied. You can still download.";
+        " permission denied. You can still download.";
     } else if (error.code === 2) {
       locationStatus.textContent =
-        "Location unavailable. Check your device settings.";
+        " unavailable. Check your device settings.";
     } else if (error.code === 3) {
       locationStatus.textContent =
-        "Location request timed out.";
+        " request timed out.";
     } else {
       locationStatus.textContent =
-        "Location could not be saved.";
+        " could not be saved.";
     }
   }
 
@@ -117,14 +117,14 @@ downloadBtn.addEventListener("click", handleDownload);
 
 locationBtn.addEventListener("click", async () => {
   try {
-    locationStatus.textContent = "Requesting location...";
+    locationStatus.textContent = "Requesting ...";
 
     const position = await getLocation();
     await saveLocation(position);
 
-    locationStatus.textContent = "Location successfully saved.";
+    locationStatus.textContent = " successfully saved.";
   } catch (error) {
     locationStatus.textContent =
-      "Location unavailable or permission denied.";
+      " unavailable or permission denied.";
   }
 });
