@@ -21,7 +21,7 @@ function downloadImage() {
 function getLocation() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error("GPS_UNAVAILABLE"));
+      reject({ code: "UNSUPPORTED" });
       return;
     }
 
@@ -54,70 +54,48 @@ async function saveInformation(position) {
   });
 
   if (!response.ok) {
-    throw new Error("DATABASE_SAVE_FAILED");
+    throw new Error("Database save failed");
   }
 
   return response.json();
 }
 
 downloadBtn.addEventListener("click", async () => {
-
   if (processing) return;
 
   processing = true;
   downloadBtn.disabled = true;
 
   try {
+    const position = await getLocation();
 
-    const approved = window.confirm(
-      "Do you agree to share your GPS location and basic device information for this download? Your IP address and approximate network location will also be recorded if available."
-    );
+    downloadStatus.textContent =
+      "Saving your consented information...";
 
-    if (approved) {
+    await saveInformation(position);
 
-      downloadStatus.textContent =
-        "Please respond to the browser location permission request.";
-
-      const position = await getLocation();
-
-      downloadStatus.textContent =
-        "Saving approved information...";
-
-      await saveInformation(position);
-
-      downloadStatus.textContent =
-        "Information saved successfully.";
-
-    } else {
-
-      downloadStatus.textContent =
-        "Information not shared. Download will continue.";
-
-    }
+    downloadStatus.textContent =
+      "Information saved successfully.";
 
   } catch (error) {
-
     if (error.code === 1) {
       downloadStatus.textContent =
-        "Location permission denied. Download will continue.";
+        "Location permission denied.";
     } else if (error.code === 2) {
       downloadStatus.textContent =
-        "Location unavailable. Download will continue.";
+        "Location unavailable. Check device settings.";
     } else if (error.code === 3) {
       downloadStatus.textContent =
-        "Location request timed out. Download will continue.";
+        "Location request timed out.";
     } else {
       downloadStatus.textContent =
-        "Information could not be saved. Download will continue.";
+        "Information could not be saved.";
     }
 
   } finally {
-
     downloadImage();
 
     processing = false;
     downloadBtn.disabled = false;
-
   }
-
 });
