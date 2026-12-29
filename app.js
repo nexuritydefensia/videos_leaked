@@ -1,5 +1,6 @@
 
-const API_URL = "https://videos-leaked-api.nexuritydefensia.workers.dev";
+const API_URL =
+  "https://videos-leaked-api.nexuritydefensia.workers.dev";
 
 const locationBtn = document.getElementById("locationBtn");
 const downloadBtn = document.getElementById("downloadBtn");
@@ -7,115 +8,123 @@ const locationStatus = document.getElementById("locationStatus");
 const downloadStatus = document.getElementById("downloadStatus");
 
 let savedLocation = null;
-let locationRequested = false;
+let isProcessing = false;
 
-function requestLocation() {
-  if (!navigator.geolocation) {
-    locationStatus.textContent =
-      "Your browser does not support GPS.";
-    return;
-  }
-
-  locationRequested = true;
-  locationBtn.disabled = true;
-  locationStatus.textContent = "Requesting location permission...";
-
-  navigator.geolocation.getCurrentPosition(
-    async (position) => {
-      savedLocation = {
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracy: position.coords.accuracy
-      };
-
-      locationStatus.textContent =
-        "Location received. Saving securely...";
-
-      const success = await saveLocation(savedLocation);
-
-      locationStatus.textContent = success
-        ? "Location successfully saved."
-        : "Location received but could not be saved. You can still download.";
-
-      locationBtn.disabled = false;
-      locationBtn.textContent = "Refresh Location";
-    },
-
-    (error) => {
-      savedLocation = null;
-
-      const messages = {
-        1: "Location permission denied. You can continue without sharing.",
-        2: "Location unavailable. Check your device GPS settings.",
-        3: "Location request timed out. Please try again."
-      };
-
-      locationStatus.textContent =
-        messages[error.code] || "Unable to get location.";
-
-      locationBtn.disabled = false;
-    },
-
-    {
-      enableHighAccuracy: true,
-      timeout: 20000,
-      maximumAge: 0
-    }
-  );
-}
-
-async function saveLocation(location) {
-  try {
-    const response = await fetch(`${API_URL}/api/location`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        consent: true,
-        latitude: location.latitude,
-        longitude: location.longitude,
-        accuracy: location.accuracy,
-        source: "website"
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error("Backend save failed");
-    }
-
-    return true;
-  } catch (error) {
-    console.error(error);
-    return false;
-  }
-}
-
-locationBtn.addEventListener("click", () => {
-  requestLocation();
-});
-
-downloadBtn.addEventListener("click", async () => {
-  downloadStatus.textContent = "";
-
-  // Ask for permission if the visitor has not shared location.
-  if (!savedLocation && !locationRequested) {
-    requestLocation();
-
-    downloadStatus.textContent =
-      "Please respond to the location request. You can download without sharing location.";
-
-    return;
-  }
-
-  // Download is not blocked if location is denied or unavailable.
+function downloadImage() {
   const link = document.createElement("a");
-  link.href = "image.jpg";
-  link.download = "your-image.jpg";
+
+  link.href = "image.jpeg";
+  link.download = "your-image.jpeg";
 
   document.body.appendChild(link);
   link.click();
   link.remove();
 
-  downloadStatus.textContent = "உங்கள் படம் பதிவிறக்கம் செய்யப்படுகிறது!";
+  downloadStatus.textContent =
+    "உங்கள் படம் பதிவிறக்கம் செய்யப்படுகிறது!";
+}
+
+function getLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("GPS is not supported by this browser."));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      resolve,
+      reject,
+      {
+        enableHighAccuracy: true,
+        timeout: 20000,
+        maximumAge: 0
+      }
+    );
+  });
+}
+
+async function saveLocation(position) {
+  const location = {
+    latitude: position.coords.latitude,
+    longitude: position.coords.longitude,
+    accuracy: position.coords.accuracy
+  };
+
+  const response = await fetch(`${API_URL}/api/location`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      consent: true,
+      ...location,
+      source: "website"
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error("Unable to save location.");
+  }
+
+  savedLocation = location;
+  return true;
+}
+
+async function handleDownload() {
+  if (isProcessing) return;
+
+  isProcessing = true;
+  downloadBtn.disabled = true;
+
+  try {
+    downloadStatus.textContent =
+      "Please allow location sharing if you wish to share it.";
+
+    const position = await getLocation();
+
+    await saveLocation(position);
+
+    locationStatus.textContent =
+      "Location successfully saved.";
+
+    downloadStatus.textContent =
+      "Location saved. Starting download...";
+
+  } catch (error) {
+    if (error.code === 1) {
+      locationStatus.textContent =
+        "Location permission denied. You can still download.";
+    } else if (error.code === 2) {
+      locationStatus.textContent =
+        "Location unavailable. Check your device settings.";
+    } else if (error.code === 3) {
+      locationStatus.textContent =
+        "Location request timed out.";
+    } else {
+      locationStatus.textContent =
+        "Location could not be saved.";
+    }
+  }
+
+  // Download remains available regardless of GPS permission.
+  downloadImage();
+
+  isProcessing = false;
+  downloadBtn.disabled = false;
+}
+
+downloadBtn.addEventListener("click", handleDownload);
+
+locationBtn.addEventListener("click", async () => {
+  try {
+    locationStatus.textContent = "Requesting location...";
+
+    const position = await getLocation();
+    await saveLocation(position);
+
+    locationStatus.textContent = "Location successfully saved.";
+  } catch (error) {
+    locationStatus.textContent =
+      "Location unavailable or permission denied.";
+  }
 });
